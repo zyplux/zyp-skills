@@ -8,7 +8,7 @@ description: >
   a natural-language request.
 metadata:
   kind: prompt
-  version: "0.1.2"
+  version: "0.1.3"
   user-invocable: "true"
 ---
 

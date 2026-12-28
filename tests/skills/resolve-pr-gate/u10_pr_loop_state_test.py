@@ -54,15 +54,16 @@ if arguments[:2] == ["pr", "view"]:
     heads = snapshot.get("head_reads", [snapshot["head_oid"]])
     states = snapshot.get("pr_states", [snapshot.get("pr_state", "OPEN")])
     drafts = snapshot.get("draft_reads", [snapshot.get("is_draft", False)])
+    if "statusCheckRollup" not in arguments[-1]:
+        raise SystemExit("PR checks must include all runs")
     payload = {
+        "statusCheckRollup": snapshot["checks"],
         "headRefOid": heads[min(reads, len(heads) - 1)],
         "isDraft": drafts[min(reads, len(drafts) - 1)],
         "number": 13,
         "state": states[min(reads, len(states) - 1)],
         "url": "https://github.com/zyplux/zyp-skills/pull/13",
     }
-elif arguments[:2] == ["pr", "checks"]:
-    payload = snapshot["checks"]
 elif arguments[:2] == ["api", "graphql"]:
     if "--paginate" not in arguments or "--slurp" not in arguments:
         raise SystemExit("review threads must use pagination")
@@ -114,6 +115,17 @@ def build_thread(author: str, *, is_resolved: bool = False) -> dict[str, object]
     }
 
 
+def build_ci_check(conclusion: str) -> dict[str, str]:
+    return {
+        "__typename": "CheckRun",
+        "detailsUrl": "ci-url",
+        "name": "ci",
+        "conclusion": conclusion,
+        "status": "COMPLETED" if conclusion else "IN_PROGRESS",
+        "workflowName": "ci",
+    }
+
+
 def run_script(tmp_path: Path, changes: dict[str, object] | None = None) -> subprocess.CompletedProcess[str]:
     commands_dir = tmp_path / "bin"
     commands_dir.mkdir()
@@ -124,13 +136,13 @@ def run_script(tmp_path: Path, changes: dict[str, object] | None = None) -> subp
     snapshot = {
         "head_oid": HEAD_OID,
         "checks": [
-            {"bucket": "pass", "link": "ci-url", "name": "ci", "state": "SUCCESS", "workflow": "ci"},
+            build_ci_check("SUCCESS"),
             {
-                "bucket": "fail",
-                "link": "copilot-url",
+                "__typename": "CheckRun",
+                "detailsUrl": "copilot-url",
                 "name": "copilot-pull-request-reviewer",
-                "state": "FAILURE",
-                "workflow": "Copilot code review",
+                "conclusion": "FAILURE",
+                "workflowName": "Copilot code review",
             },
         ],
         "status_pages": [[build_status("success")]],
@@ -256,7 +268,7 @@ def test_u10_7_ci_failures_are_actionable_while_review_is_pending(tmp_path: Path
     completed = run_script(
         tmp_path,
         {
-            "checks": [{"bucket": "fail", "link": "ci-url", "name": "ci", "state": "FAILURE", "workflow": "ci"}],
+            "checks": [build_ci_check("FAILURE")],
             "status_pages": [[build_status("pending")]],
         },
     )
@@ -272,13 +284,13 @@ def test_u10_8_watcher_failure_is_actionable_when_no_status_was_published(tmp_pa
         tmp_path,
         {
             "checks": [
-                {"bucket": "pass", "link": "ci-url", "name": "ci", "state": "SUCCESS", "workflow": "ci"},
+                build_ci_check("SUCCESS"),
                 {
-                    "bucket": "fail",
-                    "link": "watcher-url",
+                    "__typename": "CheckRun",
+                    "detailsUrl": "watcher-url",
                     "name": "org_gate_base / bot_review_watcher",
-                    "state": "FAILURE",
-                    "workflow": "org_gate",
+                    "conclusion": "FAILURE",
+                    "workflowName": "org_gate",
                 },
             ],
             "status_pages": [[]],
@@ -392,3 +404,21 @@ def test_u10_19_unreadable_threads_cannot_complete_the_gate(tmp_path: Path) -> N
 
     assert completed.returncode == 1
     assert "are green" not in completed.stdout
+
+
+@pytest.mark.parametrize(
+    ("conclusion", "expected"),
+    [
+        ("SUCCESS", "ci and bot-review-complete are green"),
+        ("FAILURE", "CI FAILURES (1)"),
+        ("", "wait for the pending gates"),
+        ("CANCELLED", "gate terminated without success: ci=cancel"),
+        ("SKIPPED", "gate terminated without success: ci=skipping"),
+    ],
+)
+def test_u10_20_skipped_draft_ci_cannot_mask_the_ready_run(tmp_path: Path, conclusion: str, expected: str) -> None:
+    checks = [build_ci_check("SKIPPED"), build_ci_check(conclusion), {"__typename": "StatusContext"}]
+    completed = run_script(tmp_path, {"checks": checks})
+
+    assert completed.returncode == 0, completed.stderr
+    assert expected in completed.stdout

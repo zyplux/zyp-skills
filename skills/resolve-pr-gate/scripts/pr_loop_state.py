@@ -81,6 +81,7 @@ class ReviewThread:
 
 @dataclass(frozen=True, slots=True)
 class PullRequest:
+    checks: list[PRCheck]
     head_oid: str
     is_draft: bool
     number: int
@@ -184,6 +185,11 @@ def cast_json_objects(payload: object) -> list[JsonObject]:
 def parse_pull_request(payload: object) -> PullRequest:
     fields = cast_json_object(payload)
     return PullRequest(
+        checks=[
+            parse_pr_check(check)
+            for check in cast_json_objects(fields["statusCheckRollup"] or [])
+            if check["__typename"] == "CheckRun"
+        ],
         head_oid=cast("str", fields["headRefOid"]),
         is_draft=cast("bool", fields["isDraft"]),
         number=cast("int", fields["number"]),
@@ -193,12 +199,19 @@ def parse_pull_request(payload: object) -> PullRequest:
 
 
 def parse_pr_check(payload: JsonObject) -> PRCheck:
+    conclusion = cast("str", payload["conclusion"] or "")
+    bucket = {
+        "": "pending",
+        "CANCELLED": "cancel",
+        "SKIPPED": "skipping",
+        "SUCCESS": "pass",
+    }.get(conclusion, "fail")
     return PRCheck(
-        bucket=cast("str", payload["bucket"]),
-        link=cast("str", payload["link"]),
+        bucket=bucket,
+        link=cast("str", payload["detailsUrl"]),
         name=cast("str", payload["name"]),
-        state=cast("str", payload["state"]),
-        workflow=cast("str", payload["workflow"]),
+        state=conclusion or cast("str", payload["status"]),
+        workflow=cast("str", payload["workflowName"]),
     )
 
 
@@ -247,7 +260,7 @@ def find_current_pr() -> PullRequest | None:
         "pr",
         "view",
         "--json",
-        "number,url,state,isDraft,headRefOid",
+        "number,url,state,isDraft,headRefOid,statusCheckRollup",
     ]
     try:
         return parse_pull_request(load_gh_json(arguments))
@@ -264,26 +277,12 @@ def parse_pr_repo(url: str) -> tuple[str, str]:
     return parts[0], parts[1]
 
 
-def fetch_pr_checks(owner: str, repo: str, pr_number: int) -> list[PRCheck]:
-    payloads = load_gh_json(
-        [
-            "pr",
-            "checks",
-            str(pr_number),
-            "--repo",
-            f"{owner}/{repo}",
-            "--json",
-            "name,bucket,link,state,workflow",
-        ],
-        accept_failure=True,
-    )
-    return [parse_pr_check(payload) for payload in cast_json_objects(payloads)]
-
-
 def find_ci_check(pr_checks: list[PRCheck]) -> PRCheck | None:
-    return next(
+    # The draft and ready runs can share a head SHA and start time. gh pr checks collapses them by name.
+    return min(
         (check for check in pr_checks if check.name.casefold() == CI_CHECK_NAME),
-        None,
+        key=lambda check: ("fail", "pending", "cancel", "pass", "skipping").index(check.bucket),
+        default=None,
     )
 
 
@@ -419,13 +418,12 @@ def assess_bot_review_status(status: CommitStatus | None) -> GateState:
 
 
 def fetch_gate_snapshot(owner: str, repo: str, pr: PullRequest) -> GateSnapshot:
-    pr_checks = fetch_pr_checks(owner, repo, pr.number)
-    ci_check = find_ci_check(pr_checks)
+    ci_check = find_ci_check(pr.checks)
     bot_review_status = fetch_bot_review_status(owner, repo, pr.head_oid)
     return GateSnapshot(
-        pr_checks=pr_checks,
+        pr_checks=pr.checks,
         ci_check=ci_check,
-        ci_state="action" if list_failed_ci_checks(pr_checks) else assess_ci_check(ci_check),
+        ci_state="action" if list_failed_ci_checks(pr.checks) else assess_ci_check(ci_check),
         bot_review_status=bot_review_status,
         bot_review_state=assess_bot_review_status(bot_review_status),
         bot_threads=fetch_unresolved_bot_threads(owner, repo, pr.number),
