@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -94,6 +95,8 @@ class PRCheck:
     bucket: str
     link: str
     name: str
+    run_id: int
+    started_at: str
     state: str
     workflow: str
 
@@ -185,11 +188,7 @@ def cast_json_objects(payload: object) -> list[JsonObject]:
 def parse_pull_request(payload: object) -> PullRequest:
     fields = cast_json_object(payload)
     return PullRequest(
-        checks=[
-            parse_pr_check(check)
-            for check in cast_json_objects(fields["statusCheckRollup"] or [])
-            if check["__typename"] == "CheckRun"
-        ],
+        checks=select_current_checks(cast_json_objects(fields["statusCheckRollup"] or [])),
         head_oid=cast("str", fields["headRefOid"]),
         is_draft=cast("bool", fields["isDraft"]),
         number=cast("int", fields["number"]),
@@ -206,10 +205,14 @@ def parse_pr_check(payload: JsonObject) -> PRCheck:
         "SKIPPED": "skipping",
         "SUCCESS": "pass",
     }.get(conclusion, "fail")
+    link = cast("str", payload["detailsUrl"])
+    run = re.search(r"/actions/runs/(\d+)", link)
     return PRCheck(
         bucket=bucket,
-        link=cast("str", payload["detailsUrl"]),
+        link=link,
         name=cast("str", payload["name"]),
+        run_id=int(run[1]) if run else 0,
+        started_at=cast("str", payload["startedAt"]),
         state=conclusion or cast("str", payload["status"]),
         workflow=cast("str", payload["workflowName"]),
     )
@@ -277,13 +280,22 @@ def parse_pr_repo(url: str) -> tuple[str, str]:
     return parts[0], parts[1]
 
 
-def find_ci_check(pr_checks: list[PRCheck]) -> PRCheck | None:
-    # The draft and ready runs can share a head SHA and start time. gh pr checks collapses them by name.
-    return min(
-        (check for check in pr_checks if check.name.casefold() == CI_CHECK_NAME),
-        key=lambda check: ("fail", "pending", "cancel", "pass", "skipping").index(check.bucket),
-        default=None,
-    )
+def select_current_checks(rollup: list[JsonObject]) -> list[PRCheck]:
+    # A skipped draft can share the ready run's commit and start time.
+    latest: dict[tuple[str, str], PRCheck] = {}
+    for entry in rollup:
+        if entry["__typename"] != "CheckRun":
+            continue
+        check = parse_pr_check(entry)
+        key = (check.workflow, check.name)
+        previous = latest.get(key)
+        if previous is None or get_check_recency(check) > get_check_recency(previous):
+            latest[key] = check
+    return list(latest.values())
+
+
+def get_check_recency(check: PRCheck) -> tuple[bool, int, str]:
+    return check.state != "SKIPPED", check.run_id, check.started_at
 
 
 def fetch_bot_review_status(
@@ -418,7 +430,7 @@ def assess_bot_review_status(status: CommitStatus | None) -> GateState:
 
 
 def fetch_gate_snapshot(owner: str, repo: str, pr: PullRequest) -> GateSnapshot:
-    ci_check = find_ci_check(pr.checks)
+    ci_check = next((check for check in pr.checks if check.name.casefold() == CI_CHECK_NAME), None)
     bot_review_status = fetch_bot_review_status(owner, repo, pr.head_oid)
     return GateSnapshot(
         pr_checks=pr.checks,

@@ -115,10 +115,11 @@ def build_thread(author: str, *, is_resolved: bool = False) -> dict[str, object]
     }
 
 
-def build_ci_check(conclusion: str) -> dict[str, str]:
+def build_ci_check(conclusion: str, run_id: int = 1) -> dict[str, str]:
     return {
         "__typename": "CheckRun",
-        "detailsUrl": "ci-url",
+        "detailsUrl": f"https://github.com/zyplux/zyp-skills/actions/runs/{run_id}/job/1",
+        "startedAt": "2026-12-28T09:49:10Z",
         "name": "ci",
         "conclusion": conclusion,
         "status": "COMPLETED" if conclusion else "IN_PROGRESS",
@@ -140,6 +141,7 @@ def run_script(tmp_path: Path, changes: dict[str, object] | None = None) -> subp
             {
                 "__typename": "CheckRun",
                 "detailsUrl": "copilot-url",
+                "startedAt": "2026-12-28T09:49:10Z",
                 "name": "copilot-pull-request-reviewer",
                 "conclusion": "FAILURE",
                 "workflowName": "Copilot code review",
@@ -288,6 +290,7 @@ def test_u10_8_watcher_failure_is_actionable_when_no_status_was_published(tmp_pa
                 {
                     "__typename": "CheckRun",
                     "detailsUrl": "watcher-url",
+                    "startedAt": "2026-12-28T09:49:10Z",
                     "name": "org_gate_base / bot_review_watcher",
                     "conclusion": "FAILURE",
                     "workflowName": "org_gate",
@@ -418,6 +421,23 @@ def test_u10_19_unreadable_threads_cannot_complete_the_gate(tmp_path: Path) -> N
 )
 def test_u10_20_skipped_draft_ci_cannot_mask_the_ready_run(tmp_path: Path, conclusion: str, expected: str) -> None:
     checks = [build_ci_check("SKIPPED"), build_ci_check(conclusion), {"__typename": "StatusContext"}]
+    completed = run_script(tmp_path, {"checks": checks})
+
+    assert completed.returncode == 0, completed.stderr
+    assert expected in completed.stdout
+
+
+@pytest.mark.parametrize(
+    ("previous", "latest", "expected"),
+    [
+        ("FAILURE", "SUCCESS", "ci and bot-review-complete are green"),
+        ("CANCELLED", "SUCCESS", "ci and bot-review-complete are green"),
+        ("SUCCESS", "FAILURE", "CI FAILURES (1)"),
+        ("SUCCESS", "", "wait for the pending gates"),
+    ],
+)
+def test_u10_21_only_the_latest_ready_run_decides_ci(tmp_path: Path, previous: str, latest: str, expected: str) -> None:
+    checks = [build_ci_check(latest, 10), build_ci_check("SKIPPED", 11), build_ci_check(previous, 9)]
     completed = run_script(tmp_path, {"checks": checks})
 
     assert completed.returncode == 0, completed.stderr
