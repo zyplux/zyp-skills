@@ -21,7 +21,7 @@ GLOB_FIXTURE_COUNT = 2
 # --- Preview subcommand ---
 
 
-def test_default_output(invoke: Callable[..., Result]) -> None:
+def test_u9_1_default_output(invoke: Callable[..., Result]) -> None:
     result = invoke("preview")
     assert result.output == (
         "tourney_points[2]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -31,7 +31,7 @@ def test_default_output(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_n_1(invoke: Callable[..., Result]) -> None:
+def test_u9_2_n_1(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "-n", "1")
     assert result.output == (
         "tourney_points[1]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -40,7 +40,7 @@ def test_n_1(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_n_5(invoke: Callable[..., Result]) -> None:
+def test_u9_3_n_5(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "-n", "5")
     assert result.output == (
         "tourney_points[5]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -54,18 +54,20 @@ def test_n_5(invoke: Callable[..., Result]) -> None:
 
 
 @pytest.mark.parametrize("n", [3, 50])
-def test_preview_respects_n(invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]], n: int) -> None:
+def test_u9_4_preview_respects_n(
+    invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]], n: int
+) -> None:
     result = invoke("preview", "-n", str(n))
     assert len(decode(result.output.strip())["tourney_points"]) == min(n, TOTAL_ROWS)
 
 
 @pytest.mark.parametrize("n", [TOTAL_ROWS, 200], ids=["exact", "overshoot"])
-def test_n_gte_total_hides_rows(invoke: Callable[..., Result], n: int) -> None:
+def test_u9_5_n_gte_total_hides_rows(invoke: Callable[..., Result], n: int) -> None:
     result = invoke("preview", "-n", str(n))
     assert "rows" not in result.output
 
 
-def test_types_flag(invoke: Callable[..., Result]) -> None:
+def test_u9_6_types_flag(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "-t")
     assert result.output == (
         "tourney_points[2]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -76,7 +78,7 @@ def test_types_flag(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_all_rows_no_row_count(invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]]) -> None:
+def test_u9_7_all_rows_no_row_count(invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]]) -> None:
     result = invoke("preview", "-a")
     parsed = decode(result.output.strip())
     assert len(parsed["tourney_points"]) == TOTAL_ROWS
@@ -86,26 +88,26 @@ def test_all_rows_no_row_count(invoke: Callable[..., Result], decode: Callable[[
 # --- Column selection (--cols) ---
 
 
-def test_cols_select(invoke: Callable[..., Result]) -> None:
+def test_u9_8_cols_select(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "--cols", "round,points")
     assert result.output == ("tourney_points[2]{round,points}:\n  F,2000\n  SF,800\nrows: 94\n")
 
 
-def test_cols_with_n(invoke: Callable[..., Result]) -> None:
+def test_u9_9_cols_with_n(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "--cols", "round,points", "-n", "5")
     assert result.output == (
         "tourney_points[5]{round,points}:\n  F,2000\n  SF,800\n  QF,400\n  R16,200\n  R32,100\nrows: 94\n"
     )
 
 
-def test_cols_with_types(invoke: Callable[..., Result]) -> None:
+def test_u9_10_cols_with_types(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "--cols", "round,points", "-t")
     assert result.output == (
         "tourney_points[2]{round,points}:\n  F,2000\n  SF,800\ntypes[2]: VARCHAR,INTEGER\nrows: 94\n"
     )
 
 
-def test_cols_with_all_rows(invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]]) -> None:
+def test_u9_11_cols_with_all_rows(invoke: Callable[..., Result], decode: Callable[[str], dict[str, Any]]) -> None:
     result = invoke("preview", "--cols", "round", "-a")
     parsed = decode(result.output.strip())
     assert len(parsed["tourney_points"]) == TOTAL_ROWS
@@ -115,7 +117,7 @@ def test_cols_with_all_rows(invoke: Callable[..., Result], decode: Callable[[str
 # --- Describe subcommand ---
 
 
-def test_describe_mode(invoke: Callable[..., Result]) -> None:
+def test_u9_12_describe_mode(invoke: Callable[..., Result]) -> None:
     result = invoke("describe")
     assert result.output == (
         "tourney_points{5 cols, 94 rows}:\n"
@@ -127,13 +129,13 @@ def test_describe_mode(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_describe_numeric_has_quartiles(invoke: Callable[..., Result]) -> None:
+def test_u9_13_describe_numeric_has_quartiles(invoke: Callable[..., Result]) -> None:
     result = invoke("describe")
     for key in ("q25=", "q50=", "q75="):
         assert key in result.output
 
 
-def test_describe_glob_multiple(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_14_describe_glob_multiple(runner: CliRunner, peek: ModuleType) -> None:
     pattern = str(FIXTURE_DIR / "*.parquet")
     result = runner.invoke(peek.app, ["describe", pattern])
     assert result.exit_code == 0
@@ -146,7 +148,7 @@ def test_describe_glob_multiple(runner: CliRunner, peek: ModuleType) -> None:
 # --- Schema subcommand ---
 
 
-def test_schema_mode(invoke: Callable[..., Result]) -> None:
+def test_u9_15_schema_mode(invoke: Callable[..., Result]) -> None:
     result = invoke("schema")
     assert result.output == (
         "tourney_points:\n"
@@ -162,12 +164,12 @@ def test_schema_mode(invoke: Callable[..., Result]) -> None:
 # --- Unique subcommand ---
 
 
-def test_unique_single_column(invoke: Callable[..., Result]) -> None:
+def test_u9_16_unique_single_column(invoke: Callable[..., Result]) -> None:
     result = invoke("unique", "--cols", "round")
     assert result.output == "round[11]: F,Q1,Q2,Q3,QF,R128,R16,R32,R64,RR,SF\n"
 
 
-def test_unique_multiple_columns(invoke: Callable[..., Result]) -> None:
+def test_u9_17_unique_multiple_columns(invoke: Callable[..., Result]) -> None:
     result = invoke("unique", "--cols", "round,tourney_category")
     assert result.output == (
         "round[11]: F,Q1,Q2,Q3,QF,R128,R16,R32,R64,RR,SF\n"
@@ -178,7 +180,7 @@ def test_unique_multiple_columns(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_unique_missing_cols_exits_with_error(invoke: Callable[..., Result]) -> None:
+def test_u9_18_unique_missing_cols_exits_with_error(invoke: Callable[..., Result]) -> None:
     result = invoke("unique", expect_error=True)
     assert result.exit_code != 0
 
@@ -186,7 +188,7 @@ def test_unique_missing_cols_exits_with_error(invoke: Callable[..., Result]) -> 
 # --- Group-by subcommand ---
 
 
-def test_groupby_single_column(invoke: Callable[..., Result]) -> None:
+def test_u9_19_groupby_single_column(invoke: Callable[..., Result]) -> None:
     result = invoke("groupby", "--cols", "round")
     assert result.output == (
         "group[11]{round,len}:\n"
@@ -204,13 +206,13 @@ def test_groupby_single_column(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_groupby_multiple_columns(invoke: Callable[..., Result]) -> None:
+def test_u9_20_groupby_multiple_columns(invoke: Callable[..., Result]) -> None:
     result = invoke("groupby", "--cols", "tourney_category,round")
     assert result.output.startswith("group[94]{tourney_category,round,len}:\n")
     assert "  Grand Slam,F,1\n" in result.output
 
 
-def test_groupby_missing_cols_exits_with_error(invoke: Callable[..., Result]) -> None:
+def test_u9_21_groupby_missing_cols_exits_with_error(invoke: Callable[..., Result]) -> None:
     result = invoke("groupby", expect_error=True)
     assert result.exit_code != 0
 
@@ -218,7 +220,7 @@ def test_groupby_missing_cols_exits_with_error(invoke: Callable[..., Result]) ->
 # --- SQL subcommand ---
 
 
-def test_sql_groupby(invoke: Callable[..., Result]) -> None:
+def test_u9_22_sql_groupby(invoke: Callable[..., Result]) -> None:
     result = invoke(
         "sql",
         "-q",
@@ -240,7 +242,7 @@ def test_sql_groupby(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_sql_where(invoke: Callable[..., Result]) -> None:
+def test_u9_23_sql_where(invoke: Callable[..., Result]) -> None:
     result = invoke("sql", "-q", "SELECT * FROM t WHERE tourney_category = 'Grand Slam'")
     assert result.output == (
         "result[10]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -257,7 +259,7 @@ def test_sql_where(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_sql_limit(invoke: Callable[..., Result]) -> None:
+def test_u9_24_sql_limit(invoke: Callable[..., Result]) -> None:
     result = invoke("sql", "-q", "SELECT * FROM t LIMIT 3")
     assert result.output == (
         "result[3]{tourney_category,tourney_level,round,round_of,points}:\n"
@@ -267,7 +269,7 @@ def test_sql_limit(invoke: Callable[..., Result]) -> None:
     )
 
 
-def test_sql_missing_query_exits_with_error(invoke: Callable[..., Result]) -> None:
+def test_u9_25_sql_missing_query_exits_with_error(invoke: Callable[..., Result]) -> None:
     result = invoke("sql", expect_error=True)
     assert result.exit_code != 0
 
@@ -275,7 +277,7 @@ def test_sql_missing_query_exits_with_error(invoke: Callable[..., Result]) -> No
 # --- Multi-file SQL mode ---
 
 
-def test_sql_multi_file_t1_t2(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_26_sql_multi_file_t1_t2(runner: CliRunner, peek: ModuleType) -> None:
     players = str(FIXTURE_DIR / "players.parquet")
     points = str(FIXTURE_DIR / "tourney_points.parquet")
     result = runner.invoke(
@@ -292,7 +294,7 @@ def test_sql_multi_file_t1_t2(runner: CliRunner, peek: ModuleType) -> None:
     assert result.output == ("result[3]{player,wins}:\n  Federer,103\n  Djokovic,98\n  Nadal,92\n")
 
 
-def test_sql_multi_file_cross_join(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_27_sql_multi_file_cross_join(runner: CliRunner, peek: ModuleType) -> None:
     players = str(FIXTURE_DIR / "players.parquet")
     points = str(FIXTURE_DIR / "tourney_points.parquet")
     result = runner.invoke(
@@ -310,7 +312,7 @@ def test_sql_multi_file_cross_join(runner: CliRunner, peek: ModuleType) -> None:
     assert "282" in result.output
 
 
-def test_sql_single_file_t1_alias(invoke: Callable[..., Result]) -> None:
+def test_u9_28_sql_single_file_t1_alias(invoke: Callable[..., Result]) -> None:
     result = invoke("sql", "-q", "SELECT COUNT(*) as cnt FROM t1")
     assert result.exit_code == 0
     assert "94" in result.output
@@ -319,7 +321,7 @@ def test_sql_single_file_t1_alias(invoke: Callable[..., Result]) -> None:
 # --- Glob support ---
 
 
-def test_glob_schema_multiple(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_29_glob_schema_multiple(runner: CliRunner, peek: ModuleType) -> None:
     pattern = str(FIXTURE_DIR / "*.parquet")
     result = runner.invoke(peek.app, ["schema", pattern])
     assert result.output == (
@@ -339,7 +341,7 @@ def test_glob_schema_multiple(runner: CliRunner, peek: ModuleType) -> None:
     )
 
 
-def test_glob_preview_multiple(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_30_glob_preview_multiple(runner: CliRunner, peek: ModuleType) -> None:
     pattern = str(FIXTURE_DIR / "*.parquet")
     result = runner.invoke(peek.app, ["preview", pattern])
     assert result.exit_code == 0
@@ -349,7 +351,7 @@ def test_glob_preview_multiple(runner: CliRunner, peek: ModuleType) -> None:
     assert blocks[1].startswith("tourney_points[2]")
 
 
-def test_glob_no_match(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_31_glob_no_match(runner: CliRunner, peek: ModuleType) -> None:
     result = runner.invoke(peek.app, ["preview", "/nonexistent/*.parquet"])
     assert result.exit_code != 0
 
@@ -357,27 +359,27 @@ def test_glob_no_match(runner: CliRunner, peek: ModuleType) -> None:
 # --- Error handling ---
 
 
-def test_no_command_exits_with_error(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_32_no_command_exits_with_error(runner: CliRunner, peek: ModuleType) -> None:
     result = runner.invoke(peek.app, [])
     assert result.exit_code != 0
 
 
-def test_preview_no_path_exits_with_error(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_33_preview_no_path_exits_with_error(runner: CliRunner, peek: ModuleType) -> None:
     result = runner.invoke(peek.app, ["preview"])
     assert result.exit_code != 0
 
 
-def test_nonexistent_file_exits_with_error(invoke: Callable[..., Result]) -> None:
+def test_u9_34_nonexistent_file_exits_with_error(invoke: Callable[..., Result]) -> None:
     result = invoke("preview", "--", "/nonexistent/file.parquet", use_fixture=False, expect_error=True)
     assert result.exit_code != 0
 
 
-def test_sql_error_bad_column(invoke: Callable[..., Result]) -> None:
+def test_u9_35_sql_error_bad_column(invoke: Callable[..., Result]) -> None:
     result = invoke("sql", "-q", "SELECT nonexistent FROM t", expect_error=True)
     assert result.exit_code != 0
 
 
-def test_sql_error_bad_table(runner: CliRunner, peek: ModuleType) -> None:
+def test_u9_36_sql_error_bad_table(runner: CliRunner, peek: ModuleType) -> None:
     points = str(FIXTURE_DIR / "tourney_points.parquet")
     result = runner.invoke(peek.app, ["sql", "-q", "SELECT * FROM t99", points])
     assert result.exit_code != 0

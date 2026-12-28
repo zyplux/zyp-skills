@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,7 @@ class ReviewThread:
 
 @dataclass(frozen=True, slots=True)
 class PullRequest:
+    checks: list[PRCheck]
     head_oid: str
     is_draft: bool
     number: int
@@ -93,6 +95,8 @@ class PRCheck:
     bucket: str
     link: str
     name: str
+    run_id: int
+    started_at: str
     state: str
     workflow: str
 
@@ -184,6 +188,7 @@ def cast_json_objects(payload: object) -> list[JsonObject]:
 def parse_pull_request(payload: object) -> PullRequest:
     fields = cast_json_object(payload)
     return PullRequest(
+        checks=select_current_checks(cast_json_objects(fields["statusCheckRollup"] or [])),
         head_oid=cast("str", fields["headRefOid"]),
         is_draft=cast("bool", fields["isDraft"]),
         number=cast("int", fields["number"]),
@@ -193,12 +198,23 @@ def parse_pull_request(payload: object) -> PullRequest:
 
 
 def parse_pr_check(payload: JsonObject) -> PRCheck:
+    conclusion = cast("str", payload["conclusion"] or "")
+    bucket = {
+        "": "pending",
+        "CANCELLED": "cancel",
+        "SKIPPED": "skipping",
+        "SUCCESS": "pass",
+    }.get(conclusion, "fail")
+    link = cast("str", payload["detailsUrl"])
+    run = re.search(r"/actions/runs/(\d+)", link)
     return PRCheck(
-        bucket=cast("str", payload["bucket"]),
-        link=cast("str", payload["link"]),
+        bucket=bucket,
+        link=link,
         name=cast("str", payload["name"]),
-        state=cast("str", payload["state"]),
-        workflow=cast("str", payload["workflow"]),
+        run_id=int(run[1]) if run else 0,
+        started_at=cast("str", payload["startedAt"]),
+        state=conclusion or cast("str", payload["status"]),
+        workflow=cast("str", payload["workflowName"]),
     )
 
 
@@ -247,7 +263,7 @@ def find_current_pr() -> PullRequest | None:
         "pr",
         "view",
         "--json",
-        "number,url,state,isDraft,headRefOid",
+        "number,url,state,isDraft,headRefOid,statusCheckRollup",
     ]
     try:
         return parse_pull_request(load_gh_json(arguments))
@@ -264,27 +280,22 @@ def parse_pr_repo(url: str) -> tuple[str, str]:
     return parts[0], parts[1]
 
 
-def fetch_pr_checks(owner: str, repo: str, pr_number: int) -> list[PRCheck]:
-    payloads = load_gh_json(
-        [
-            "pr",
-            "checks",
-            str(pr_number),
-            "--repo",
-            f"{owner}/{repo}",
-            "--json",
-            "name,bucket,link,state,workflow",
-        ],
-        accept_failure=True,
-    )
-    return [parse_pr_check(payload) for payload in cast_json_objects(payloads)]
+def select_current_checks(rollup: list[JsonObject]) -> list[PRCheck]:
+    # A skipped draft can share the ready run's commit and start time.
+    latest: dict[tuple[str, str], PRCheck] = {}
+    for entry in rollup:
+        if entry["__typename"] != "CheckRun":
+            continue
+        check = parse_pr_check(entry)
+        key = (check.workflow, check.name)
+        previous = latest.get(key)
+        if previous is None or get_check_recency(check) > get_check_recency(previous):
+            latest[key] = check
+    return list(latest.values())
 
 
-def find_ci_check(pr_checks: list[PRCheck]) -> PRCheck | None:
-    return next(
-        (check for check in pr_checks if check.name.casefold() == CI_CHECK_NAME),
-        None,
-    )
+def get_check_recency(check: PRCheck) -> tuple[bool, int, str]:
+    return check.state != "SKIPPED", check.run_id, check.started_at
 
 
 def fetch_bot_review_status(
@@ -419,13 +430,12 @@ def assess_bot_review_status(status: CommitStatus | None) -> GateState:
 
 
 def fetch_gate_snapshot(owner: str, repo: str, pr: PullRequest) -> GateSnapshot:
-    pr_checks = fetch_pr_checks(owner, repo, pr.number)
-    ci_check = find_ci_check(pr_checks)
+    ci_check = next((check for check in pr.checks if check.name.casefold() == CI_CHECK_NAME), None)
     bot_review_status = fetch_bot_review_status(owner, repo, pr.head_oid)
     return GateSnapshot(
-        pr_checks=pr_checks,
+        pr_checks=pr.checks,
         ci_check=ci_check,
-        ci_state="action" if list_failed_ci_checks(pr_checks) else assess_ci_check(ci_check),
+        ci_state="action" if list_failed_ci_checks(pr.checks) else assess_ci_check(ci_check),
         bot_review_status=bot_review_status,
         bot_review_state=assess_bot_review_status(bot_review_status),
         bot_threads=fetch_unresolved_bot_threads(owner, repo, pr.number),

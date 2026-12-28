@@ -1,4 +1,4 @@
-# 1. [Bumping a skill release version](test_1_release-bump.py)
+# 1. [Bumping a skill release version](1_release_bump_test.py)
 
 ## 1.1 bumping every version surface of a skill
 

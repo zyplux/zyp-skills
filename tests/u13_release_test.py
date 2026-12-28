@@ -105,35 +105,35 @@ def _bump(skill: str, *flags: str) -> Result:
         ("9.9.9", "9.9.9", "--major", "10.0.0"),
     ],
 )
-def test_bump(make_skill: Callable[..., Path], base: str, current: str, flag: str, expected: str) -> None:
+def test_u13_1_bump(make_skill: Callable[..., Path], base: str, current: str, flag: str, expected: str) -> None:
     skill_md = make_skill("foo", base, current)
     result = _bump("foo", flag)
     assert result.exit_code == 0, result.output
     assert _read_version(skill_md) == expected
 
 
-def test_default_bump_is_minor(make_skill: Callable[..., Path]) -> None:
+def test_u13_2_default_bump_is_minor(make_skill: Callable[..., Path]) -> None:
     skill_md = make_skill("foo", "1.2.3")
     result = _bump("foo")
     assert result.exit_code == 0, result.output
     assert _read_version(skill_md) == "1.3.0"
 
 
-def test_short_patch_flag(make_skill: Callable[..., Path]) -> None:
+def test_u13_3_short_patch_flag(make_skill: Callable[..., Path]) -> None:
     skill_md = make_skill("foo", "1.2.3")
     result = _bump("foo", "-p")
     assert result.exit_code == 0, result.output
     assert _read_version(skill_md) == "1.2.4"
 
 
-def test_unknown_skill_errors(make_skill: Callable[..., Path]) -> None:
+def test_u13_4_unknown_skill_errors(make_skill: Callable[..., Path]) -> None:
     make_skill("foo", "1.0.0")
     result = _bump("ghost", "--patch")
     assert result.exit_code != 0
     assert "unknown skill" in result.output.lower()
 
 
-def test_skill_not_on_base_ref_is_no_op(make_skill: Callable[..., Path]) -> None:
+def test_u13_5_skill_not_on_base_ref_is_no_op(make_skill: Callable[..., Path]) -> None:
     skill_md = make_skill("newbie", base=None, current="0.1.0")
     result = _bump("newbie", "--patch")
     assert result.exit_code == 0, result.output
@@ -141,7 +141,9 @@ def test_skill_not_on_base_ref_is_no_op(make_skill: Callable[..., Path]) -> None
 
 
 @pytest.mark.parametrize("skill", ["../evil", "evil/../evil", "..", ".", "sub/evil"])
-def test_skill_name_with_path_separators_errors(make_skill: Callable[..., Path], tmp_path: Path, skill: str) -> None:
+def test_u13_6_skill_name_with_path_separators_errors(
+    make_skill: Callable[..., Path], tmp_path: Path, skill: str
+) -> None:
     make_skill("evil", "1.0.0")
     (tmp_path / "evil").mkdir()
     _write_skill(tmp_path / "evil" / "SKILL.md", "1.0.0")
@@ -150,13 +152,13 @@ def test_skill_name_with_path_separators_errors(make_skill: Callable[..., Path],
     assert "invalid skill name" in result.output.lower()
 
 
-def test_conflicting_flags_error(make_skill: Callable[..., Path]) -> None:
+def test_u13_7_conflicting_flags_error(make_skill: Callable[..., Path]) -> None:
     make_skill("foo", "1.0.0")
     result = _bump("foo", "--patch", "--minor")
     assert result.exit_code != 0
 
 
-def test_help_lists_bump_subcommand() -> None:
+def test_u13_8_help_lists_bump_subcommand() -> None:
     """`release.py --help` must list `bump` as a subcommand.
 
     Single-command typer apps collapse the subcommand into the root parser by
@@ -170,5 +172,5 @@ def test_help_lists_bump_subcommand() -> None:
     assert "skill" in result.output.lower()
 
 
-def test_changed_skills_have_release_bump() -> None:
+def test_u13_9_changed_skills_have_release_bump() -> None:
     release.validate_release_versions()

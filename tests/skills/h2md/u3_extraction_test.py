@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from types import SimpleNamespace
 
 
-def test_article_tag_content_extracted(
+def test_u3_1_article_tag_content_extracted(
     pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
 ) -> None:
     r = pipeline(read_fixture("simple_article.html"))
@@ -15,20 +15,20 @@ def test_article_tag_content_extracted(
     assert "pip install fastapi" in r.md
 
 
-def test_fallback_extraction_without_article_tag(
+def test_u3_2_fallback_extraction_without_article_tag(
     pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
 ) -> None:
     r = pipeline(read_fixture("no_article_tag.html"))
     assert "Async Patterns" in r.md or "asynchronous" in r.md.lower()
 
 
-def test_selector_override(pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]) -> None:
+def test_u3_3_selector_override(pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]) -> None:
     r = pipeline(read_fixture("no_article_tag.html"), selector="div.post-body")
     assert "Async Patterns" in r.md
     assert "Recent Posts" not in r.md
 
 
-def test_scripts_and_styles_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u3_4_scripts_and_styles_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body><article>
     <script>alert(1)</script>
     <style>.x{color:red}</style>
@@ -40,7 +40,7 @@ def test_scripts_and_styles_excluded(pipeline: Callable[..., SimpleNamespace]) -
     assert "Keep this content" in r.md
 
 
-def test_nav_footer_header_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u3_5_nav_footer_header_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body>
     <nav>Menu links</nav>
     <header>Site header</header>
@@ -53,7 +53,7 @@ def test_nav_footer_header_excluded(pipeline: Callable[..., SimpleNamespace]) ->
     assert "Footer content" not in r.md
 
 
-def test_buttons_and_svgs_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u3_6_buttons_and_svgs_excluded(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body><article>
     <button>Copy</button>
     <svg><path d="M0 0"/></svg>

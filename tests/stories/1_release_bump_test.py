@@ -1,3 +1,4 @@
+# @story
 """Story 1: bumping a skill release version through the `release.py bump` CLI."""
 
 from __future__ import annotations
