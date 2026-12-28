@@ -2,7 +2,7 @@
 
 Prompt-only skills (kind == 'prompt', or omitted — prompt is the default) are
 ignored here; they don't have an executable to exercise. The kind ⇔ file-layout
-invariant is enforced by ``tests/test_skills_valid.py``.
+invariant is enforced by ``tests/u14_skills_valid_test.py``.
 """
 
 from __future__ import annotations
@@ -42,12 +42,12 @@ def skill(request: pytest.FixtureRequest, skill_loader: Callable[[str], ModuleTy
     return skill_loader(request.param)
 
 
-def test_help(skill: ModuleType, runner: CliRunner) -> None:
+def test_u12_1_help(skill: ModuleType, runner: CliRunner) -> None:
     result = runner.invoke(skill.app, ["--help"])
     assert result.exit_code == 0
 
 
-def test_version(skill: ModuleType, runner: CliRunner) -> None:
+def test_u12_2_version(skill: ModuleType, runner: CliRunner) -> None:
     result = runner.invoke(skill.app, ["--version"])
     assert result.exit_code == 0
     assert skill.__version__ in result.output
@@ -59,7 +59,7 @@ def _skill_md_version(skill_dir: Path) -> str:
     return m.group(1) if m else ""
 
 
-def test_version_consistent(skill: ModuleType) -> None:
+def test_u12_3_version_consistent(skill: ModuleType) -> None:
     skill_dir = SKILLS_DIR / skill.__name__
     py_version = skill.__version__
     md_version = _skill_md_version(skill_dir)

@@ -161,7 +161,7 @@ def run_script(tmp_path: Path, changes: dict[str, object] | None = None) -> subp
         "Copilot review clean; Codex quota exhausted",
     ],
 )
-def test_aggregate_success_completes_despite_a_native_bot_failure(tmp_path: Path, description: str) -> None:
+def test_u10_1_aggregate_success_completes_despite_a_native_bot_failure(tmp_path: Path, description: str) -> None:
     completed = run_script(tmp_path, {"status_pages": [[build_status("success", description)]]})
 
     assert completed.returncode == 0, completed.stderr
@@ -181,7 +181,7 @@ def test_aggregate_success_completes_despite_a_native_bot_failure(tmp_path: Path
         ],
     ],
 )
-def test_missing_pending_and_superseded_success_never_complete(
+def test_u10_2_missing_pending_and_superseded_success_never_complete(
     tmp_path: Path,
     status_pages: list[list[dict[str, object]]],
 ) -> None:
@@ -193,7 +193,7 @@ def test_missing_pending_and_superseded_success_never_complete(
     assert "NEXT ACTION" not in completed.stdout
 
 
-def test_review_status_is_found_on_later_pages(tmp_path: Path) -> None:
+def test_u10_3_review_status_is_found_on_later_pages(tmp_path: Path) -> None:
     unrelated = build_status("failure") | {"context": "another-check"}
     completed = run_script(tmp_path, {"status_pages": [[unrelated] * 100, [build_status("success")]]})
 
@@ -201,7 +201,7 @@ def test_review_status_is_found_on_later_pages(tmp_path: Path) -> None:
     assert "are green" in completed.stdout
 
 
-def test_findings_from_both_bots_are_reported_across_pages(tmp_path: Path) -> None:
+def test_u10_4_findings_from_both_bots_are_reported_across_pages(tmp_path: Path) -> None:
     completed = run_script(
         tmp_path,
         {
@@ -222,7 +222,7 @@ def test_findings_from_both_bots_are_reported_across_pages(tmp_path: Path) -> No
     assert "are green" not in completed.stdout
 
 
-def test_unresolved_threads_block_a_previously_successful_verdict(tmp_path: Path) -> None:
+def test_u10_5_unresolved_threads_block_a_previously_successful_verdict(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"thread_pages": [[build_thread("chatgpt-codex-connector[bot]")]]})
 
     assert completed.returncode == 0, completed.stderr
@@ -230,7 +230,7 @@ def test_unresolved_threads_block_a_previously_successful_verdict(tmp_path: Path
     assert "are green" not in completed.stdout
 
 
-def test_both_reviewers_unavailable_reports_the_gate_failure(tmp_path: Path) -> None:
+def test_u10_6_both_reviewers_unavailable_reports_the_gate_failure(tmp_path: Path) -> None:
     completed = run_script(
         tmp_path,
         {
@@ -252,7 +252,7 @@ def test_both_reviewers_unavailable_reports_the_gate_failure(tmp_path: Path) -> 
     assert "are green" not in completed.stdout
 
 
-def test_ci_failures_are_actionable_while_review_is_pending(tmp_path: Path) -> None:
+def test_u10_7_ci_failures_are_actionable_while_review_is_pending(tmp_path: Path) -> None:
     completed = run_script(
         tmp_path,
         {
@@ -267,7 +267,7 @@ def test_ci_failures_are_actionable_while_review_is_pending(tmp_path: Path) -> N
     assert "wait for the pending gates" not in completed.stdout
 
 
-def test_watcher_failure_is_actionable_when_no_status_was_published(tmp_path: Path) -> None:
+def test_u10_8_watcher_failure_is_actionable_when_no_status_was_published(tmp_path: Path) -> None:
     completed = run_script(
         tmp_path,
         {
@@ -291,7 +291,7 @@ def test_watcher_failure_is_actionable_when_no_status_was_published(tmp_path: Pa
     assert "NEXT ACTION" in completed.stdout
 
 
-def test_gate_error_is_actionable_without_reporting_success(tmp_path: Path) -> None:
+def test_u10_9_gate_error_is_actionable_without_reporting_success(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"status_pages": [[build_status("error")]]})
 
     assert completed.returncode == 0, completed.stderr
@@ -300,7 +300,7 @@ def test_gate_error_is_actionable_without_reporting_success(tmp_path: Path) -> N
     assert "are green" not in completed.stdout
 
 
-def test_unknown_gate_states_stop_without_reporting_success(tmp_path: Path) -> None:
+def test_u10_10_unknown_gate_states_stop_without_reporting_success(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"status_pages": [[build_status("unknown")]]})
 
     assert completed.returncode == 0, completed.stderr
@@ -308,7 +308,7 @@ def test_unknown_gate_states_stop_without_reporting_success(tmp_path: Path) -> N
     assert "NEXT ACTION" not in completed.stdout
 
 
-def test_pending_verdict_explains_which_review_is_missing(tmp_path: Path) -> None:
+def test_u10_11_pending_verdict_explains_which_review_is_missing(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"status_pages": [[build_status("pending", "Waiting for Codex review")]]})
 
     assert completed.returncode == 0, completed.stderr
@@ -317,7 +317,7 @@ def test_pending_verdict_explains_which_review_is_missing(tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize("branch_counts", ["1 0", "1 1", ""])
-def test_unsafe_branch_relations_stop_before_gate_actions(tmp_path: Path, branch_counts: str) -> None:
+def test_u10_12_unsafe_branch_relations_stop_before_gate_actions(tmp_path: Path, branch_counts: str) -> None:
     completed = run_script(tmp_path, {"branch_counts": branch_counts})
 
     assert completed.returncode == 0, completed.stderr
@@ -325,7 +325,7 @@ def test_unsafe_branch_relations_stop_before_gate_actions(tmp_path: Path, branch
     assert "NEXT ACTION" not in completed.stdout
 
 
-def test_dirty_working_tree_stops_before_gate_actions(tmp_path: Path) -> None:
+def test_u10_13_dirty_working_tree_stops_before_gate_actions(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"dirty": True})
 
     assert completed.returncode == 0, completed.stderr
@@ -333,7 +333,7 @@ def test_dirty_working_tree_stops_before_gate_actions(tmp_path: Path) -> None:
     assert "NEXT ACTION" not in completed.stdout
 
 
-def test_validation_order(tmp_path: Path) -> None:
+def test_u10_14_validation_order(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"local_head_oid": "b" * 40, "branch_counts": "0 1"})
 
     assert completed.returncode == 0, completed.stderr
@@ -352,7 +352,7 @@ def test_validation_order(tmp_path: Path) -> None:
     assert "are green" not in completed.stdout
 
 
-def test_head_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
+def test_u10_15_head_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"head_reads": [HEAD_OID, "b" * 40]})
 
     assert completed.returncode == 0, completed.stderr
@@ -360,7 +360,7 @@ def test_head_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
     assert "are green" not in completed.stdout
 
 
-def test_closed_pr_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
+def test_u10_16_closed_pr_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"pr_states": ["OPEN", "MERGED"]})
 
     assert completed.returncode == 0, completed.stderr
@@ -370,7 +370,7 @@ def test_closed_pr_changes_invalidate_the_snapshot(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("drafts", [[True], [False, True]])
-def test_draft_pull_requests_need_a_ready_transition(tmp_path: Path, drafts: list[bool]) -> None:
+def test_u10_17_draft_pull_requests_need_a_ready_transition(tmp_path: Path, drafts: list[bool]) -> None:
     completed = run_script(tmp_path, {"draft_reads": drafts})
 
     assert completed.returncode == 0, completed.stderr
@@ -379,7 +379,7 @@ def test_draft_pull_requests_need_a_ready_transition(tmp_path: Path, drafts: lis
 
 
 @pytest.mark.parametrize("changes", [{"no_pr": True}, {"pr_state": "MERGED"}])
-def test_absent_or_closed_pull_requests_stop(tmp_path: Path, changes: dict[str, object]) -> None:
+def test_u10_18_absent_or_closed_pull_requests_stop(tmp_path: Path, changes: dict[str, object]) -> None:
     completed = run_script(tmp_path, changes)
 
     assert completed.returncode == 0, completed.stderr
@@ -387,7 +387,7 @@ def test_absent_or_closed_pull_requests_stop(tmp_path: Path, changes: dict[str, 
     assert "NEXT ACTION" not in completed.stdout
 
 
-def test_unreadable_threads_cannot_complete_the_gate(tmp_path: Path) -> None:
+def test_u10_19_unreadable_threads_cannot_complete_the_gate(tmp_path: Path) -> None:
     completed = run_script(tmp_path, {"graphql_errors": True})
 
     assert completed.returncode == 1

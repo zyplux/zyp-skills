@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from typer.testing import Result
 
 
-def test_full_pipeline_produces_expected_outputs(
+def test_u7_1_full_pipeline_produces_expected_outputs(
     pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
 ) -> None:
     r = pipeline(read_fixture("simple_article.html"))
@@ -26,7 +26,7 @@ def test_full_pipeline_produces_expected_outputs(
     assert r.meta
 
 
-def test_pipeline_workspace_has_final_files(
+def test_u7_2_pipeline_workspace_has_final_files(
     pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
 ) -> None:
     r = pipeline(read_fixture("simple_article.html"))
@@ -34,13 +34,13 @@ def test_pipeline_workspace_has_final_files(
         assert (r.workspace / name).exists(), f"Missing: {name}"
 
 
-def test_sections_structure(pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]) -> None:
+def test_u7_3_sections_structure(pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]) -> None:
     r = pipeline(read_fixture("simple_article.html"))
     assert len(r.sections) > 0
     assert set(r.sections[0].keys()) == {"title", "line", "tokens"}
 
 
-def test_sections_token_counts(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u7_4_sections_token_counts(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body><article>
     <h1>Guide</h1>
     <p>This guide shows how to use the API with several code examples and explanations for developers.</p>
@@ -62,12 +62,12 @@ def test_sections_token_counts(pipeline: Callable[..., SimpleNamespace]) -> None
     assert r.toon["h2md"]["tokens"] == sum(s["tokens"] for s in r.sections)
 
 
-def test_js_flag_errors(invoke: Callable[..., Result]) -> None:
+def test_u7_5_js_flag_errors(invoke: Callable[..., Result]) -> None:
     result = invoke("https://example.com", "--js", expect_error=True)
     assert "playwright" in result.output.lower()
 
 
-def test_copy_to_flag(
+def test_u7_6_copy_to_flag(
     invoke: Callable[..., Result],
     serve_html: Callable[..., str],
     read_fixture: Callable[[str], str],
@@ -83,12 +83,14 @@ def test_copy_to_flag(
     assert dest.read_text().strip()
 
 
-def test_issues_absent_when_clean(pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]) -> None:
+def test_u7_7_issues_absent_when_clean(
+    pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
+) -> None:
     r = pipeline(read_fixture("simple_article.html"))
     assert "issues" not in r.toon
 
 
-def test_issues_present_when_detected(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u7_8_issues_present_when_detected(pipeline: Callable[..., SimpleNamespace]) -> None:
     fused = "x" * 90
     html = f"""<!DOCTYPE html><html><body><article>
     <h1>Title</h1>

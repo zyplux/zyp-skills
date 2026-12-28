@@ -7,14 +7,14 @@ if TYPE_CHECKING:
     from types import SimpleNamespace
 
 
-def test_h1_injected_from_metadata(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u6_1_h1_injected_from_metadata(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><head><title>My Title</title></head>
     <body><article><p>No heading here, just text that should still be extracted properly.</p></article></body></html>"""
     r = pipeline(html)
     assert "# My Title" in r.md
 
 
-def test_h1_not_duplicated(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u6_2_h1_not_duplicated(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><head><title>Existing Title</title></head>
     <body><article><h1>Existing Title</h1><p>Body paragraph with enough content.</p></article></body></html>"""
     r = pipeline(html)
@@ -22,7 +22,7 @@ def test_h1_not_duplicated(pipeline: Callable[..., SimpleNamespace]) -> None:
     assert len(lines) <= 1
 
 
-def test_bold_headings_promoted(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u6_3_bold_headings_promoted(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body><article>
     <h1>Title</h1>
     <p><strong>RFC 6455 Compliant Subprotocol Negotiation</strong></p>
@@ -33,7 +33,7 @@ def test_bold_headings_promoted(pipeline: Callable[..., SimpleNamespace]) -> Non
     assert "**RFC 6455" not in r.md
 
 
-def test_empty_fences_removed(pipeline: Callable[..., SimpleNamespace]) -> None:
+def test_u6_4_empty_fences_removed(pipeline: Callable[..., SimpleNamespace]) -> None:
     html = """<!DOCTYPE html><html><body><article>
     <h1>Title</h1>
     <pre><code>
@@ -44,7 +44,7 @@ def test_empty_fences_removed(pipeline: Callable[..., SimpleNamespace]) -> None:
     assert "Keep this" in r.md
 
 
-def test_excessive_blank_lines_collapsed(
+def test_u6_5_excessive_blank_lines_collapsed(
     pipeline: Callable[..., SimpleNamespace], read_fixture: Callable[[str], str]
 ) -> None:
     r = pipeline(read_fixture("simple_article.html"))

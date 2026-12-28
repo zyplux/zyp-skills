@@ -1,13 +1,18 @@
 packages:
   - skills/*
 
+allowBuilds:
+  lefthook: true
+
 catalog:
+  '@kjanat/actionlint': ^1.17.1
   '@types/node': ^26.6.5
   '@vitest/coverage-istanbul': ^5.0.5
-  '@zyplux/cz': ^0.16.0
-  '@zyplux/eslint-config': ^0.12.3
-  '@zyplux/tsconfig': ^0.3.3
-  eslint: ^10.13.0
+  '@zyplux/cz': ^1.2.0
+  '@zyplux/eslint-config': ^0.12.10
+  '@zyplux/tsconfig': ^0.3.4
+  eslint: ^10.17.0
+  lefthook: 2.3.3
   knip: ^6.42.1
   prettier: ^3.9.10
   typescript: ^6.0.3

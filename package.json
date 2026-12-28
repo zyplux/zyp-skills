@@ -12,6 +12,8 @@
     }
   },
   "scripts": {
+    "lint:workflows": "actionlint -shellcheck 'uv run --no-sync shellcheck' -pyflakes 'uv run --no-sync pyflakes'",
+    "prepare": "test ! -e .git || lefthook install",
     "knip": "knip",
     "format": "prettier --write --cache --log-level warn .",
     "typecheck": "tsc -b",
@@ -21,6 +23,7 @@
     "cz": "cz"
   },
   "devDependencies": {
+    "@kjanat/actionlint": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "@zyplux/cz": "catalog:",
@@ -28,8 +31,13 @@
     "@zyplux/tsconfig": "catalog:",
     "eslint": "catalog:",
     "knip": "catalog:",
+    "lefthook": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "imports": {
+    "#eslint-config": "./eslint.config.ts",
+    "#prettier-config": "./prettier.config.ts"
   }
 }

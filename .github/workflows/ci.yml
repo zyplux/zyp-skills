@@ -20,6 +20,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: zyplux/zyplux/apps/action-setup-pm@setup-pm-v1
+      - run: pnpm run lint:workflows
       - run: pnpm run knip
       - run: uv run --no-sync vulture
       - run: pnpm run typecheck

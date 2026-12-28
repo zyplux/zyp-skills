@@ -1,4 +1,4 @@
-# 3. [Downloading article images alongside the markdown](test_3_h2md-assets.py)
+# 3. [Downloading article images alongside the markdown](3_h2md_assets_test.py)
 
 ## 3.1 localizing images into the workspace
 
